@@ -10,8 +10,6 @@ void main(List<String> arguments) {
   const int columnas = 10;
   const int totalMinas = 8;
   
-
-
   // Generar el tablero
   // Generar la lista principal(Matriz) que sera el tablero
   // .   = Casilla sin descubrir
@@ -59,8 +57,58 @@ void main(List<String> arguments) {
   // Derecho
   colocarMinas(minas, 3, 6, 5, 10);
 
+  // Variables de la partida
+  bool esPrimeraJugada = true;
+  bool mostrarMinas = false;
+  bool haPerdut = false;
+  bool haGuanyat = false;
+  int movimientos = 0;
 
-  mostrarTablero(tablero);
+  // Bucle principal de la partida, que se ejecuta mientras no haya perdido 
+  while (!haPerdut && !haGuanyat) {
+
+    // Mostrar el tablero por pantalla
+    mostrarTablero(tablero, minas, mostrarMinas);
+  
+    // Pedir el comando al usuario
+    ResultadoComando resultado = leerComando(
+      tablero,
+      minas,
+      esPrimeraJugada,
+      mostrarMinas,
+    );
+  
+    // Asignarle el valor de si ha perdido y de mostrar 
+    // las minas del resultato que da el comando del usuario
+    haPerdut = resultado.haPerdut;
+    mostrarMinas = resultado.mostrarMinas;
+  
+    // Si el resultado del comando es que ha realizado movumiento, 
+    // se suma 1 a el numero de movimientos y 
+    // se actualiza primera jugada a false
+    if (resultado.haRealizadoMovimiento) {
+      movimientos++;
+      esPrimeraJugada = false;
+    }
+  
+    // Comprobar si se ha ganado y actualizar la variable
+    haGuanyat = comprobarVictoria(tablero, minas);
+  }
+
+  // Mostrar el tablero con todas las minas al acabar
+  mostrarTablero(tablero, minas, true);
+
+  // Texto si se pierde la partida
+  if (haPerdut) {
+    print('¡Has perdido!');
+
+  // Texto si se gana la partida
+  } else if (haGuanyat) {
+    print('¡Has ganado!');
+  }
+
+  // Poner el numero de movimientos hechos
+  print('Número de movimientos: $movimientos');
 }
 
 
@@ -151,7 +199,11 @@ int contarMinasAdyacentes(
 }
 
 // Funcion para mostrar el estado actual del tablero
-void mostrarTablero(List<List<String>> tablero) {
+void mostrarTablero(
+  List<List<String>> tablero,
+  List<List<bool>> minas,
+  bool mostrarMinas,
+) {
 
   // Lista de letras que apareceran en el borde de las filas
   List<String> letras = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -177,8 +229,15 @@ void mostrarTablero(List<List<String>> tablero) {
     // Bucle para recorrer las columnas
     for (int columna = 0; columna < tablero[fila].length; columna++) {
 
+      // Si en la casilla hay una mina y esta el truco 
+      // de mostrar minas activado, mostrarlas por pantalla
+      if (mostrarMinas && minas[fila][columna]) {
+        stdout.write('*');
+
       // Imprimir las casillas por pantalla
-      stdout.write(tablero[fila][columna]);
+      } else {
+        stdout.write(tablero[fila][columna]);
+      }
     }
 
     // Salto de linea para pasar a la siguiente fila
@@ -397,7 +456,7 @@ ResultadoComando leerComando(
   // porque no es una accion que pueda acabar con la partida
   if (entrada == null) {
     print('No has introducido ningún comando.');
-    return ResultadoComando(false, mostrarMinas);
+    return ResultadoComando(false, mostrarMinas, false);
   }
 
   // Procesar el texto que ha introducido el usuario,
@@ -409,7 +468,7 @@ ResultadoComando leerComando(
   // porque no es una accion que pueda acabar con la partida
   if (entrada.isEmpty) {
     print('No has introducido ningún comando.');
-    return ResultadoComando(false, mostrarMinas);
+    return ResultadoComando(false, mostrarMinas, false);
   }
 
   // Detectar los comandos que introduzca el usuario
@@ -418,28 +477,28 @@ ResultadoComando leerComando(
     mostrarMinas = gestionarTrampas(mostrarMinas);
 
     // Devolver false porque no es una accion que pueda acabar con la partida
-    return ResultadoComando(false, mostrarMinas);
+    return ResultadoComando(false, mostrarMinas, false);
 
   // Comando para ver la lista de comandos
   } else if (entrada == 'help' || entrada == 'ajuda') {
     mostrarAyuda();
 
     // Devolver false porque no es una accion que pueda acabar con la partida
-    return ResultadoComando(false, mostrarMinas);
+    return ResultadoComando(false, mostrarMinas, false);
 
   // Si no es ningun comando especial, pasamos a separarlos 
   // para detectar si selecciona casilla, pone bandera o simplemente no se detecta
   } else {
 
     // Separar el comando para poder detectar si es seleccionar casilla o poner bandera 
-    List<String> partes = entrada.split(' ');
+    List<String> partes = entrada.split(RegExp(r'\s+'));
 
     // Si el usuario escirbe mas de 2 partes, poner que el comando no es correcto
     if (partes.length > 2) {
       print('Comando incorrecto.');
 
       // Devolver false porque no es una accion que pueda acabar con la partida
-      return ResultadoComando(false, mostrarMinas);
+      return ResultadoComando(false, mostrarMinas, false);
     }
 
     // Coger el string de la posicion en una variable
@@ -450,7 +509,7 @@ ResultadoComando leerComando(
       print('Posición incorrecta. Ejemplo: C3');
 
       // Devolver false porque no es una accion que pueda acabar con la partida
-      return ResultadoComando(false, mostrarMinas);
+      return ResultadoComando(false, mostrarMinas, false);
     }
 
     // Para detectar la posicion de la fila, tenemos una lista con todas las filas en sus 
@@ -464,7 +523,7 @@ ResultadoComando leerComando(
       print('La fila no existe.');
 
       // Devolver false porque no es una accion que pueda acabar con la partida
-      return ResultadoComando(false, mostrarMinas);
+      return ResultadoComando(false, mostrarMinas, false);
     }
 
     // Coger el ultimo caracter del string que es la columna y tratar de pasarlo de string a int
@@ -475,7 +534,7 @@ ResultadoComando leerComando(
       print('La columna debe ser un número entre 0 y 9.');
 
       // Devolver false porque no es una accion que pueda acabar con la partida
-      return ResultadoComando(false, mostrarMinas);
+      return ResultadoComando(false, mostrarMinas, false);
     }
 
     // Detectar si el comando tiene dos partes
@@ -487,7 +546,7 @@ ResultadoComando leerComando(
         gestionarBandera(tablero, fila, columna);
 
         // Devolver false porque no es una accion que pueda acabar con la partida
-        return ResultadoComando(false, mostrarMinas);
+        return ResultadoComando(false, mostrarMinas, false);
 
       // Si la segunda parte del comando no se detecta el comando de bandera, 
       // indicarle al usario que es incorrecto
@@ -495,11 +554,12 @@ ResultadoComando leerComando(
         print('Acción incorrecta. Utiliza flag o bandera.');
 
         // Devolver false porque no es una accion que pueda acabar con la partida
-        return ResultadoComando(false, mostrarMinas);
+        return ResultadoComando(false, mostrarMinas, false);
       }
 
     // Si no se detecta que el comando tenga dos partes, se llama a la funcion para destapar la casilla
     } else {
+      bool casillaOculta = tablero[fila][columna] == '·';
 
       // Devolver el resultado de destapar la casilla, si explota, devuelve true
       bool haPerdut = destaparCasilla(
@@ -511,7 +571,7 @@ ResultadoComando leerComando(
         true,
       );
 
-      return ResultadoComando(haPerdut, mostrarMinas);
+      return ResultadoComando(haPerdut, mostrarMinas, casillaOculta);
     }
   }
 }
@@ -520,6 +580,41 @@ ResultadoComando leerComando(
 class ResultadoComando {
   bool haPerdut;
   bool mostrarMinas;
+  bool haRealizadoMovimiento;
 
-  ResultadoComando(this.haPerdut, this.mostrarMinas);
+  ResultadoComando(
+    this.haPerdut,
+    this.mostrarMinas,
+    this.haRealizadoMovimiento,
+  );
+}
+
+// Metodo para comprobar si se ha ganado la partida
+bool comprobarVictoria(
+  List<List<String>> tablero,
+  List<List<bool>> minas,
+) {
+
+  // Recorrer las filas del tablero
+  for (int fila = 0; fila < tablero.length; fila++) {
+
+    // Recorrer las columnas del tablero
+    for (int columna = 0; columna < tablero[fila].length; columna++) {
+
+      // Comprobar si la casilla actual no tiene una mina y esta sin descrubrir
+      // y delvolver que no se ha ganado si se cumple la condicion
+      if (
+        !minas[fila][columna] && (
+          tablero[fila][columna] == '·'  || 
+          tablero[fila][columna] == '#'
+        )
+      ) {
+        return false;
+      }
+    }
+  }
+
+  // Si el bucle ha acabado y no hay mas casillas por descubrir
+  // devolver que se ha ganado la partida
+  return true;
 }
