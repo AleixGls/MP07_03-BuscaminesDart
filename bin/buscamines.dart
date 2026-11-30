@@ -352,8 +352,40 @@ void gestionarBandera(
   }
 }
 
+// Funcion para gestionar las trampas (mostrar las minas en el tablero)
+bool gestionarTrampas(bool mostrarMinas) {
+  if (mostrarMinas == false) {
+    mostrarMinas = true;
+    print('Trampas activadas.');
+  } else {
+    mostrarMinas = false;
+    print('Trampas desactivadas.');
+  }
+
+  return mostrarMinas;
+}
+
+// Funcion para mostrar los comandos disponibles para ejecutar en el juego
+void mostrarAyuda() {
+  print('''
+COMANDOS DISPONIBLES:
+
+A0 - Destapar la casilla A0.
+A0 flag - Poner o quitar una bandera.
+A0 bandera - Poner o quitar una bandera.
+
+cheat / trampes - Mostrar u ocultar las minas.
+help / ajuda - Mostrar esta lista de comandos.
+''');
+}
+
 // Funcion para leer la accion que quiere ejecutar el usuario
-void leerComando() {
+ResultadoComando leerComando(
+  List<List<String>> tablero,
+  List<List<bool>> minas,
+  bool esPrimeraJugada,
+  bool mostrarMinas,
+) {
 
   // Texto de entrada
   print('Introduce un comando:');
@@ -361,9 +393,11 @@ void leerComando() {
   // Leer el texto que ponga el usuario
   String? entrada = stdin.readLineSync();
 
-  // Si no hay nada en la entrada, no hacer nada
+  // Si no hay nada en la entrada, devolver false 
+  // porque no es una accion que pueda acabar con la partida
   if (entrada == null) {
-    return;
+    print('No has introducido ningún comando.');
+    return ResultadoComando(false, mostrarMinas);
   }
 
   // Procesar el texto que ha introducido el usuario,
@@ -371,11 +405,121 @@ void leerComando() {
   // 2. toLowerCase() combierte toda la entrada a minusculas
   entrada = entrada.trim().toLowerCase();
 
-  if (entrada == 'cheat' || entrada == 'trampes') {
-    print('Has escrito el comando cheat');
-  } else if (entrada == 'help' || entrada == 'ajuda') {
-    print('Has escrito el comando help');
-  } else {
-    List<String> partes = entrada.split(' ');
+  // Si el string de la entrada esta vascio, devolver false 
+  // porque no es una accion que pueda acabar con la partida
+  if (entrada.isEmpty) {
+    print('No has introducido ningún comando.');
+    return ResultadoComando(false, mostrarMinas);
   }
+
+  // Detectar los comandos que introduzca el usuario
+  // Comando de para hacer trampas
+  if (entrada == 'cheat' || entrada == 'trampes') {
+    mostrarMinas = gestionarTrampas(mostrarMinas);
+
+    // Devolver false porque no es una accion que pueda acabar con la partida
+    return ResultadoComando(false, mostrarMinas);
+
+  // Comando para ver la lista de comandos
+  } else if (entrada == 'help' || entrada == 'ajuda') {
+    mostrarAyuda();
+
+    // Devolver false porque no es una accion que pueda acabar con la partida
+    return ResultadoComando(false, mostrarMinas);
+
+  // Si no es ningun comando especial, pasamos a separarlos 
+  // para detectar si selecciona casilla, pone bandera o simplemente no se detecta
+  } else {
+
+    // Separar el comando para poder detectar si es seleccionar casilla o poner bandera 
+    List<String> partes = entrada.split(' ');
+
+    // Si el usuario escirbe mas de 2 partes, poner que el comando no es correcto
+    if (partes.length > 2) {
+      print('Comando incorrecto.');
+
+      // Devolver false porque no es una accion que pueda acabar con la partida
+      return ResultadoComando(false, mostrarMinas);
+    }
+
+    // Coger el string de la posicion en una variable
+    String posicion = partes[0];
+
+    // Comprobar que la posicion sean 2 caracteres exactos, si no poner que es incorrecta
+    if (posicion.length != 2) {
+      print('Posición incorrecta. Ejemplo: C3');
+
+      // Devolver false porque no es una accion que pueda acabar con la partida
+      return ResultadoComando(false, mostrarMinas);
+    }
+
+    // Para detectar la posicion de la fila, tenemos una lista con todas las filas en sus 
+    // indices correspondientes, y buscamos el primer carater de la posicion, pasandolo a mayusculas, 
+    // dentro de la lista i cogemos su indice, el cual es la posicion en el tablero
+    List<String> letras = ['A', 'B', 'C', 'D', 'E', 'F'];
+    int fila = letras.indexOf(posicion[0].toUpperCase());
+
+    // Comprobante de la fila, por si el usuario no ha introducido una valida y indicarselo al usuario
+    if (fila == -1) {
+      print('La fila no existe.');
+
+      // Devolver false porque no es una accion que pueda acabar con la partida
+      return ResultadoComando(false, mostrarMinas);
+    }
+
+    // Coger el ultimo caracter del string que es la columna y tratar de pasarlo de string a int
+    int? columna = int.tryParse(posicion.substring(1));
+
+    // Comprobante de la columna, por si el usuario no ha introducido una valida y indicarselo al usuario
+    if (columna == null || columna < 0 || columna > 9) {
+      print('La columna debe ser un número entre 0 y 9.');
+
+      // Devolver false porque no es una accion que pueda acabar con la partida
+      return ResultadoComando(false, mostrarMinas);
+    }
+
+    // Detectar si el comando tiene dos partes
+    if (partes.length == 2) {
+
+      // Si la segunda parte del comando detecta que es para colocar una bandera, 
+      // llama a la funcion que se encarga de ello
+      if (partes[1] == 'flag' || partes[1] == 'bandera'){
+        gestionarBandera(tablero, fila, columna);
+
+        // Devolver false porque no es una accion que pueda acabar con la partida
+        return ResultadoComando(false, mostrarMinas);
+
+      // Si la segunda parte del comando no se detecta el comando de bandera, 
+      // indicarle al usario que es incorrecto
+      } else {
+        print('Acción incorrecta. Utiliza flag o bandera.');
+
+        // Devolver false porque no es una accion que pueda acabar con la partida
+        return ResultadoComando(false, mostrarMinas);
+      }
+
+    // Si no se detecta que el comando tenga dos partes, se llama a la funcion para destapar la casilla
+    } else {
+
+      // Devolver el resultado de destapar la casilla, si explota, devuelve true
+      bool haPerdut = destaparCasilla(
+        tablero,
+        minas,
+        fila,
+        columna,
+        esPrimeraJugada,
+        true,
+      );
+
+      return ResultadoComando(haPerdut, mostrarMinas);
+    }
+  }
+}
+
+// Clase para gestionar los resultados de leer comando
+class ResultadoComando {
+  bool haPerdut;
+  bool mostrarMinas;
+
+  ResultadoComando(this.haPerdut, this.mostrarMinas);
 }
