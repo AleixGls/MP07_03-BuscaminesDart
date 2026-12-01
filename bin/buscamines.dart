@@ -8,7 +8,6 @@ void main(List<String> arguments) {
   // Constantes del tablero
   const int filas = 6;
   const int columnas = 10;
-  const int totalMinas = 8;
   
   // Generar el tablero
   // Generar la lista principal(Matriz) que sera el tablero
@@ -112,8 +111,6 @@ void main(List<String> arguments) {
   // Poner el numero de movimientos hechos
   print('Número de movimientos: $movimientos');
 }
-
-
 
 // Funcion para colocar las minas entre ciertas filas y columnas del tablero
 void colocarMinas(
@@ -639,24 +636,33 @@ ResultadoComando leerComando(
 
     // Si no se detecta que el comando tenga dos partes, se llama a la funcion para destapar la casilla
     } else {
+
       // Comprobar si la casilla tiene una bandera
       if (tablero[fila][columna] == '#') {
         gestionarBandera(tablero, fila, columna);
       }
 
-      // Comprobar si la casilla está oculta
-      bool casillaOculta = tablero[fila][columna] == '·';
+      // Si la casilla esta oculta al destapar la casilla y devolver ese resultado      
+      if (tablero[fila][columna] == '·') {
 
-      // Devolver el resultado de destapar la casilla, si explota, devuelve true
-      bool haPerdut = destaparCasilla(
-        tablero,
-        minas,
-        fila,
-        columna,
-        esPrimeraJugada,
-        true,
-      );
-      return ResultadoComando(haPerdut, mostrarMinas, casillaOculta);
+        // Obtener el resultado de destapar la casilla, si explota, devuelve true
+        bool haPerdut = destaparCasilla(
+          tablero,
+          minas,
+          fila,
+          columna,
+          esPrimeraJugada,
+          true,
+        );
+        
+        // Devolver el resultado de destapar la casilla
+        return ResultadoComando(haPerdut, mostrarMinas, true);
+
+      // Si la casilla no esta oculta, devolver false porque no es una 
+      // accion que pueda acabar con la partida
+      } else {
+        return ResultadoComando(false, mostrarMinas, false);
+      }
     }
   }
 }
