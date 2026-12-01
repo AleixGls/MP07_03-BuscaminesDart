@@ -92,11 +92,13 @@ void main(List<String> arguments) {
     }
   
     // Comprobar si se ha ganado y actualizar la variable
-    haGuanyat = comprobarVictoria(tablero, minas);
+    if (!haPerdut) {
+      haGuanyat = comprobarVictoria(tablero, minas);
+    }
   }
 
   // Mostrar el tablero con todas las minas al acabar
-  mostrarTablero(tablero, minas, true);
+  mostrarTableroFinal(tablero, minas);
 
   // Texto si se pierde la partida
   if (haPerdut) {
@@ -217,6 +219,84 @@ void mostrarTablero(
     stdout.write(columna);
   }
 
+  // Si el truco está activado, mostrar también la cabecera del segundo tablero
+  if (mostrarMinas) {
+
+    // Poner separacion
+    stdout.write('      ');
+
+    // Mostrar números de las columnas
+    for (int columna = 0; columna < tablero[0].length; columna++) {
+      stdout.write(columna);
+    }
+  }
+
+  // Salto de linea para pasar a la siguiente fila
+  print('');
+
+  // Bucle para recorrer las filas
+  for (int fila = 0; fila < tablero.length; fila++) {
+
+    // Poner las letras de las filas al borde de cada 
+    // fila en el tablero normal
+    stdout.write(letras[fila]);
+
+    // Bucle para recorrer las columnas en el tablero normal
+    for (int columna = 0; columna < tablero[fila].length; columna++) {
+
+      // Imprimir las casillas por pantalla del tablero normal
+      stdout.write(tablero[fila][columna]);
+    }
+
+    // Si el truco está activado, mostrar el segundo tablero
+    if (mostrarMinas) {
+
+      // Poner separacion
+      stdout.write('     ');
+
+      // Poner la letra que corresponde en el borde de cada 
+      // fila en el segundo tablero
+      stdout.write(letras[fila]);
+
+      // Bucle para recorrer las columnas en el segundo tablero
+      for (int columna = 0; columna < tablero[fila].length; columna++) {
+
+        // Si en la casilla que estamos poniendo hay una mina 
+        // diferenciarla del resto de casillas
+        if (minas[fila][columna]) {
+          stdout.write('*');
+
+        // Si no hay mina, poner lo mismo que hay en esa casilla 
+        // en el tablero normal en el segundo tablero
+        } else {
+          stdout.write(tablero[fila][columna]);
+        }
+      }
+    }
+
+    // Salto de linea para pasar a la siguiente fila
+    print('');
+  }
+}
+
+// Funcion para mostrar el tablero que se vera al final de cada partida
+void mostrarTableroFinal(
+  List<List<String>> tablero,
+  List<List<bool>> minas,
+) {
+
+  // Lista de letras que apareceran en el borde de las filas
+  List<String> letras = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  // Añadir la esquina superior izquierda para que los numeros
+  // de las columnas se vean en la posicion adequada
+  stdout.write(' ');
+
+  // Mostrar números de las columnas
+  for (int columna = 0; columna < tablero[0].length; columna++) {
+    stdout.write(columna);
+  }
+
   // Salto de linea para pasar a la siguiente fila
   print('');
 
@@ -229,12 +309,12 @@ void mostrarTablero(
     // Bucle para recorrer las columnas
     for (int columna = 0; columna < tablero[fila].length; columna++) {
 
-      // Si en la casilla hay una mina y esta el truco 
-      // de mostrar minas activado, mostrarlas por pantalla
-      if (mostrarMinas && minas[fila][columna]) {
+      // Si en la casilla que estamos poniendo hay una mina 
+      // diferenciarla del resto de casillas
+      if (minas[fila][columna]) {
         stdout.write('*');
 
-      // Imprimir las casillas por pantalla
+      // Si no hay mina, poner lo mismo que hay en esa casilla en el tablero normal
       } else {
         stdout.write(tablero[fila][columna]);
       }
@@ -243,8 +323,6 @@ void mostrarTablero(
     // Salto de linea para pasar a la siguiente fila
     print('');
   }
-
-
 }
 
 // Funcion para destapar las casillas y comprobar si una mina explota
@@ -386,8 +464,10 @@ void moverMina(
     nuevaColumna = columnaInicio + random.nextInt(columnaFin - columnaInicio);
 
   // Repetir el proceso hasta encontrar una casilla que este libre
+  // y que no sea la original que hemos vaciado
   } while (
-    minas[nuevaFila][nuevaColumna]
+    minas[nuevaFila][nuevaColumna] ||
+    (nuevaFila == fila && nuevaColumna == columna)
   );
 
   // Cuando encuentre una que este libre, coloca alli la mina
@@ -559,6 +639,12 @@ ResultadoComando leerComando(
 
     // Si no se detecta que el comando tenga dos partes, se llama a la funcion para destapar la casilla
     } else {
+      // Comprobar si la casilla tiene una bandera
+      if (tablero[fila][columna] == '#') {
+        gestionarBandera(tablero, fila, columna);
+      }
+
+      // Comprobar si la casilla está oculta
       bool casillaOculta = tablero[fila][columna] == '·';
 
       // Devolver el resultado de destapar la casilla, si explota, devuelve true
@@ -570,7 +656,6 @@ ResultadoComando leerComando(
         esPrimeraJugada,
         true,
       );
-
       return ResultadoComando(haPerdut, mostrarMinas, casillaOculta);
     }
   }
